@@ -1,4 +1,3 @@
-
 import * as THREE from 'three';
 
 function createNebulaTexture(color: string): THREE.Texture {
@@ -43,24 +42,115 @@ function createNebulaTexture(color: string): THREE.Texture {
   return texture;
 }
 
+
+const SKY_RADIUS = 1500;
+
+const SKY_VERTEX = `
+varying vec3 vDir;
+void main() {
+  vDir = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+const SKY_FRAGMENT = `
+uniform float uTime;
+varying vec3 vDir;
+
+float hash(vec3 p) {
+  p = fract(p * 0.3183099 + 0.1);
+  p *= 17.0;
+  return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+}
+
+float noise(vec3 x) {
+  vec3 i = floor(x);
+  vec3 f = fract(x);
+  f = f * f * (3.0 - 2.0 * f);
+  return mix(
+    mix(mix(hash(i), hash(i + vec3(1, 0, 0)), f.x),
+        mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x), f.y),
+    mix(mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
+        mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x), f.y),
+    f.z
+  );
+}
+
+float fbm(vec3 p) {
+  float s = 0.0;
+  float m = 0.5;
+  for (int i = 0; i < OCTAVES; i++) {
+    s += m * noise(p);
+    p *= 2.02;
+    m *= 0.5;
+  }
+  return s;
+}
+
+void main() {
+  vec3 p = normalize(vDir) * 2.3 + vec3(uTime * 0.02, uTime * 0.008, uTime * 0.015);
+  vec3 q = vec3(
+    fbm(p),
+    fbm(p + vec3(5.2, 1.3, 2.8)),
+    fbm(p + vec3(1.7, 9.2, 4.1))
+  );
+  float f = fbm(p + 2.0 * q);
+  float lane = smoothstep(0.3, 0.6, fbm(p * 1.6 + q * 2.0));
+
+  vec3 c = vec3(0.008, 0.008, 0.04);
+  c = mix(c, vec3(0.03, 0.04, 0.17), smoothstep(0.2, 0.7, f));
+  c = mix(c, vec3(0.49, 0.23, 0.93), smoothstep(0.42, 0.82, f) * 0.85);
+  c = mix(c, vec3(0.18, 0.42, 1.0), smoothstep(0.5, 0.92, q.x) * 0.8);
+  c = mix(c, vec3(0.72, 0.61, 1.0), smoothstep(0.78, 0.98, f * q.y * 1.7) * 0.45);
+  c *= (0.3 + 1.25 * f) * (0.5 + 0.5 * lane);
+
+  gl_FragColor = vec4(c, 1.0);
+}
+`;
+
+function createNebulaSky(isMobile: boolean) {
+  const geometry = new THREE.SphereGeometry(SKY_RADIUS, 48, 32);
+
+  const material = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: SKY_VERTEX,
+    fragmentShader: SKY_FRAGMENT,
+    defines: { OCTAVES: isMobile ? 4 : 6 },
+    side: THREE.BackSide,
+    depthWrite: false,
+    depthTest: false,
+    fog: false,
+  });
+
+  const mesh = new THREE.Mesh(geometry, material);
+  mesh.renderOrder = -10;
+  mesh.frustumCulled = false;
+
+  return { mesh, material, geometry };
+}
+
 interface NebulaData {
   sprite: THREE.Sprite;
   texture: THREE.Texture;
 }
 
-export function createNebulae(): {
+export function createNebulae(isMobile = false): {
   group: THREE.Group;
+  update: (time: number, cameraPosition: THREE.Vector3) => void;
   dispose: () => void;
 } {
   const group = new THREE.Group();
 
+  const sky = createNebulaSky(isMobile);
+  group.add(sky.mesh);
+
   const colors = [
-    'rgba(168, 85, 247, 0.5)',
-    'rgba(34, 228, 255, 0.4)',
-    'rgba(240, 171, 252, 0.35)',
-    'rgba(34, 100, 255, 0.3)',
-    'rgba(255, 140, 60, 0.25)',
-    'rgba(168, 85, 247, 0.3)',
+    'rgba(124, 58, 237, 0.5)',
+    'rgba(47, 107, 255, 0.4)',
+    'rgba(183, 156, 255, 0.3)',
+    'rgba(47, 107, 255, 0.3)',
+    'rgba(255, 201, 160, 0.14)',
+    'rgba(124, 58, 237, 0.3)',
   ];
 
   const positions = [
@@ -82,7 +172,7 @@ export function createNebulae(): {
       transparent: true,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
-      opacity: 0.6,
+      opacity: 0.35,
     });
 
     const sprite = new THREE.Sprite(material);
@@ -94,12 +184,20 @@ export function createNebulae(): {
     return { sprite, texture };
   });
 
+  const update = (time: number, cameraPosition: THREE.Vector3) => {
+    sky.material.uniforms.uTime.value = time;
+    sky.mesh.position.copy(cameraPosition);
+  };
+
   const dispose = () => {
+    sky.geometry.dispose();
+    sky.material.dispose();
+
     datas.forEach((data) => {
       data.texture.dispose();
       (data.sprite.material as THREE.SpriteMaterial).dispose();
     });
   };
 
-  return { group, dispose };
+  return { group, update, dispose };
 }
