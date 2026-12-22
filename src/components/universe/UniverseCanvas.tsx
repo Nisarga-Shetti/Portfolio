@@ -120,7 +120,7 @@ export function UniverseCanvas({
     purpleLight.position.set(-9, -3, -6);
 
     const stars = createStarLayers(camera, isMobile);
-    const nebulae = createNebulae(isMobile);
+    const nebulae = createNebulae();
     const station = createSpaceStation();
     const globe = createHolographicGlobe();
     const solar = createSolarSystem(isMobile);
@@ -232,7 +232,6 @@ export function UniverseCanvas({
         camera.updateProjectionMatrix();
       }
 
-      nebulae.update(time, camera.position);
       stars.update();
       station.update(time);
       globe.update(time);
@@ -322,14 +321,6 @@ export function UniverseCanvas({
       )}
 
       <div ref={containerRef} className="absolute inset-0" />
-
-      <div
-        className="absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at center, transparent 50%, rgba(2,2,10,0.75) 100%), linear-gradient(90deg, rgba(2,2,10,0.35), transparent 55%)',
-        }}
-      />
     </div>
   );
 }
