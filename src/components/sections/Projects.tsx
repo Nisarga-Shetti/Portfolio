@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { projects } from '@/data/portfolio';
 import { ScrambleText } from '@/components/ScrambleText';
+import { ProjectArt } from '@/components/ProjectArt';
 import { TiltCard } from '@/components/TiltCard';
 import { useReveal } from '@/lib/hooks';
 import { ExternalLink, Github, Star } from 'lucide-react';
@@ -8,22 +9,6 @@ import { ExternalLink, Github, Star } from 'lucide-react';
 interface ProjectsProps {
   active: boolean;
   reducedMotion: boolean;
-}
-
-function gradientForTitle(title: string): string {
-  const palettes = [
-    'linear-gradient(135deg, #22E4FF, #A855F7)',
-    'linear-gradient(135deg, #A855F7, #F0ABFC)',
-    'linear-gradient(135deg, #22E4FF, #0A0F24)',
-    'linear-gradient(135deg, #C084FC, #22E4FF)',
-    'linear-gradient(135deg, #F0ABFC, #A855F7)',
-    'linear-gradient(135deg, #22E4FF, #C084FC)',
-    'linear-gradient(135deg, #0A0F24, #22E4FF)',
-    'linear-gradient(135deg, #A855F7, #22E4FF)',
-  ];
-  let hash = 0;
-  for (let i = 0; i < title.length; i++) hash = title.charCodeAt(i) + ((hash << 5) - hash);
-  return palettes[Math.abs(hash) % palettes.length];
 }
 
 export function Projects({ active, reducedMotion }: ProjectsProps) {
@@ -46,7 +31,7 @@ export function Projects({ active, reducedMotion }: ProjectsProps) {
       ref={ref as React.RefObject<HTMLDivElement>}
       className={`reveal-up ${revealed ? 'revealed' : ''} relative z-10 flex min-h-screen items-center px-6 py-20 md:px-16 lg:px-24`}
     >
-      <div className="w-full max-w-3xl">
+      <div className="w-full min-w-0">
         <div className="mb-6">
           <span className="font-mono text-xs uppercase tracking-[0.3em] text-cyan">04 / Projects</span>
         </div>
@@ -71,12 +56,12 @@ export function Projects({ active, reducedMotion }: ProjectsProps) {
           ))}
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="flex snap-x gap-4 overflow-x-auto pb-4 pt-3">
           {filtered.map((project) => (
             <TiltCard
               key={project.title}
               reducedMotion={reducedMotion}
-              className="group relative rounded-xl border border-cyan/15 bg-deep-navy/50 p-5 hover:border-cyan/40 hover:shadow-[0_0_25px_rgba(34,228,255,0.2)]"
+              className="group relative w-80 max-w-[85vw] shrink-0 snap-start rounded-xl border border-cyan/15 bg-deep-navy/50 p-5 hover:border-cyan/40 hover:shadow-[0_0_25px_rgba(34,228,255,0.2)]"
             >
               {project.featured && (
                 <div className="absolute -top-2 left-4 flex items-center gap-1 rounded-full border border-lavender/40 bg-deep-navy px-2 py-0.5">
@@ -85,10 +70,9 @@ export function Projects({ active, reducedMotion }: ProjectsProps) {
                 </div>
               )}
 
-              <div
-                className="mb-4 h-20 w-full rounded-lg opacity-80 transition-opacity group-hover:opacity-100"
-                style={{ background: gradientForTitle(project.title) }}
-              />
+              <div className="mb-4 h-32 w-full overflow-hidden rounded-lg">
+                <ProjectArt title={project.title} />
+              </div>
 
               <h3 className="mb-1 font-heading text-base font-bold text-text">{project.title}</h3>
               <p className="mb-3 font-mono text-[10px] uppercase tracking-wider text-cyan">{project.tag}</p>
