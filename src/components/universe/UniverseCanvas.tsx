@@ -124,6 +124,10 @@ export function UniverseCanvas({
     const station = createSpaceStation();
     const globe = createHolographicGlobe();
     const solar = createSolarSystem(isMobile);
+    for (const part of [station.group, globe.group]) {
+      part.scale.setScalar(0.8);
+      part.position.x = -1.8;
+    }
     const galaxies = createGalaxies(isMobile);
 
     scene.add(
@@ -176,7 +180,7 @@ export function UniverseCanvas({
         centers = measureSectionCenters();
       }
     });
-   
+
     let raf = 0;
     let last = performance.now();
     let elapsed = 0;
